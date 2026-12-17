@@ -132,7 +132,8 @@
   function baseProgress() {
     return {
       version: 1,
-      startDate: todayKey,
+      startDate: parseDateKey(content.studyStartDate) ? content.studyStartDate : todayKey,
+      studyStartRevision: content.studyStartDate || "",
       selectedDay: 1,
       completedBlocks: {},
       completedDays: {},
@@ -159,7 +160,8 @@
   function normalizeProgress(raw) {
     const source = isRecord(raw) ? raw : {};
     const next = baseProgress();
-    next.startDate = parseDateKey(source.startDate) ? source.startDate : todayKey;
+    next.startDate = parseDateKey(source.startDate) ? source.startDate : next.startDate;
+    next.studyStartRevision = typeof source.studyStartRevision === "string" ? source.studyStartRevision : "";
     const selected = Number(source.selectedDay);
     next.selectedDay = Number.isInteger(selected) ? Math.max(1, Math.min(90, selected)) : 1;
 
@@ -381,7 +383,14 @@
     try {
       const raw = localStorage.getItem(storageKey);
       if (!raw) return baseProgress();
-      return normalizeProgress(JSON.parse(raw));
+      const saved = normalizeProgress(JSON.parse(raw));
+      if (parseDateKey(content.studyStartDate) && saved.studyStartRevision !== content.studyStartDate) {
+        saved.startDate = content.studyStartDate;
+        saved.studyStartRevision = content.studyStartDate;
+        saved.selectedDay = 1;
+        localStorage.setItem(storageKey, JSON.stringify(saved));
+      }
+      return saved;
     } catch {
       return baseProgress();
     }
@@ -2702,13 +2711,14 @@
     const week = preparedStudyWeeks[currentWeek - 1];
     const weekHeading = el("h4", "study-prepared-week-title", week.title || ("Semana " + currentWeek));
     section.append(weekHeading);
-    const currentDay = new Date().getDay() === 0 ? 7 : new Date().getDay();
+    section.append(el("p", "study-prepared-intro", "Início da trilha em " + formatDate(progress.startDate) + " · 10 sessões de 45 minutos por semana."));
     const grid = el("div", "study-prepared-days");
     week.days.forEach((day) => {
-      const today = day.day === currentDay;
+      const scheduledDate = dateAfter(progress.startDate, (currentWeek - 1) * 7 + day.day - 1);
+      const today = scheduledDate === todayKey;
       const dayCard = el("article", "study-prepared-day" + (today ? " is-today" : ""));
       const dayHeading = el("div", "study-prepared-day-heading");
-      dayHeading.append(el("h4", "", day.label || "Dia"));
+      dayHeading.append(el("h4", "", formatDate(scheduledDate, { weekday: "long", day: "2-digit", month: "2-digit" })));
       if (today) dayHeading.append(el("span", "study-today-badge", "Hoje"));
       dayCard.append(dayHeading);
       const lessons = el("ol", "study-prepared-lessons");

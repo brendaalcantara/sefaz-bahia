@@ -1,4 +1,5 @@
 window.STUDY_CONTENT = {
+  studyStartDate: "2026-12-17",
   studyStrategy: {
     title: "Trilha priorizada de 24 semanas",
     intro: "São 10 aulas de 45 minutos por semana para percorrer os 226 PDFs do catálogo. A sequência começa por Auditor TI e matérias comuns, conclui os PDFs desse cargo e só então entra no acervo de Agente. A ordem considera pesos e questões comprovadas em provas anteriores; não prevê o próximo edital.",
